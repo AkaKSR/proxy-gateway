@@ -46,6 +46,18 @@ def _free_port() -> int:
         return int(sock.getsockname()[1])
 
 
+def _local_ipv4() -> str:
+    """Choose an assigned non-loopback IPv4 address when one is available."""
+    addresses = {
+        result[4][0]
+        for result in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)
+    }
+    return next(
+        (address for address in sorted(addresses) if not address.startswith("127.")),
+        "127.0.0.1",
+    )
+
+
 def _wait_ready(process: subprocess.Popen[str]) -> str:
     if process.stdout is None:
         raise E2EFailure("gateway stdout pipe was not created")
@@ -142,7 +154,8 @@ def run() -> int:
     exit_code = 1
     try:
         access_log.touch(mode=0o600, exist_ok=False)
-        mock = create_server("127.0.0.1", 0, access_log)
+        upstream_host = _local_ipv4()
+        mock = create_server(upstream_host, 0, access_log)
         mock_thread = threading.Thread(target=mock.serve_forever, daemon=True)
         mock_thread.start()
         gateway_port = _free_port()
@@ -154,9 +167,7 @@ def run() -> int:
                         "listeners": [
                             {
                                 "listen": f"127.0.0.1:{gateway_port}",
-                                "upstream": (
-                                    f"http://127.0.0.1:{mock.server_port}"
-                                ),
+                                "upstream": f"http://{upstream_host}:{mock.server_port}",
                             }
                         ],
                         "password_hash": "",
@@ -185,7 +196,9 @@ def run() -> int:
                 bufsize=1,
             )
             ready = _wait_ready(gateway)
-            report(f"PASS local servers ready: {ready}")
+            report(f"PASS local servers ready: {ready}; upstream={upstream_host}")
+            if upstream_host == "127.0.0.1":
+                report("INFO no assigned non-loopback IPv4 address; using loopback fallback")
 
             status, headers, body = _request(gateway_port, "GET", "/")
             _require(
@@ -325,6 +338,35 @@ def run() -> int:
                 "E2E (e): upstream redirect status and Location remain unchanged",
                 report,
             )
+            status, absolute_headers, _ = _request(
+                gateway_port,
+                "GET",
+                "/api/redirect-absolute",
+                headers={"Cookie": browser_cookie},
+            )
+            expected_redirect = "/app/redirect-target?ok=1"
+            report(
+                f"INFO absolute redirect response: status={status}, "
+                f"Location={absolute_headers.get('Location')!r}"
+            )
+            _require(
+                status == 302
+                and absolute_headers.get("Location") == expected_redirect,
+                "E2E: absolute same-origin upstream Location is rewritten",
+                report,
+            )
+            status, _, body = _request(
+                gateway_port,
+                "GET",
+                expected_redirect,
+                headers={"Cookie": browser_cookie},
+            )
+            report(f"INFO followed response: status={status}, body={body!r}")
+            _require(
+                status == 200 and body == b"redirect target reached\n",
+                "E2E: following rewritten redirect reaches the upstream target",
+                report,
+            )
 
             status, sse_headers, sse_body = _request(
                 gateway_port, "GET", "/api/sse", headers={"Cookie": browser_cookie}
@@ -388,12 +430,17 @@ def run() -> int:
             mock.server_close()
         if mock_thread is not None:
             mock_thread.join(timeout=10)
-        report(
-            "PASS cleanup: gateway exited and mock listener/thread stopped"
-            if (gateway is None or gateway.poll() is not None)
-            and (mock_thread is None or not mock_thread.is_alive())
-            else "FAIL cleanup: a test process or mock thread remains active"
-        )
+        gateway_stopped = gateway is None or gateway.poll() is not None
+        mock_stopped = mock_thread is None or not mock_thread.is_alive()
+        if gateway_stopped and mock_stopped:
+            gateway_exit = gateway.returncode if gateway is not None else "not-started"
+            mock_address = mock.server_address if mock is not None else "not-started"
+            report(
+                f"PASS cleanup: gateway_pid={gateway.pid if gateway is not None else 'none'} "
+                f"exit={gateway_exit}; mock_addr={mock_address}; mock_thread_alive=False"
+            )
+        else:
+            report("FAIL cleanup: a test process or mock thread remains active")
         transcript_path.write_text("\n".join(results) + "\n", encoding="utf-8")
         print(f"EVIDENCE transcript={transcript_path}", flush=True)
         print(f"EVIDENCE access_log={access_log}", flush=True)

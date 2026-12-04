@@ -7,6 +7,7 @@ import ssl
 from http.server import BaseHTTPRequestHandler
 
 from password_gateway.proxy_types import ProxyContext
+from password_gateway.redirects import rewrite_response_header
 from password_gateway.responses import send_plain_response
 from password_gateway.sessions import strip_session_cookie
 
@@ -160,7 +161,9 @@ def _request_headers(
 
 
 def _write_response(
-    handler: BaseHTTPRequestHandler, response: http.client.HTTPResponse
+    handler: BaseHTTPRequestHandler,
+    response: http.client.HTTPResponse,
+    context: ProxyContext,
 ) -> None:
     status = response.status
     bodyless = (
@@ -189,7 +192,7 @@ def _write_response(
     if bodyless:
         excluded.update({"transfer-encoding", "trailer"})
     header_pairs = [
-        (name, value)
+        (name, rewrite_response_header(name, value, context.listener))
         for name, value in headers
         if name.lower() not in excluded and "\r" not in value and "\n" not in value
     ]
@@ -257,7 +260,7 @@ def proxy_http(handler: BaseHTTPRequestHandler, context: ProxyContext) -> None:
         elif framing == "chunked":
             _forward_chunked(handler, connection)
         response = connection.getresponse()
-        _write_response(handler, response)
+        _write_response(handler, response, context)
         response.close()
     except ProxyProtocolError as error:
         if not getattr(handler, "_proxy_response_started", False):

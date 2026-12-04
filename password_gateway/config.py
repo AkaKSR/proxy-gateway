@@ -31,7 +31,14 @@ _ROOT_KEYS = {
     "proxy_timeout_seconds",
     "max_login_body_bytes",
 }
-_LISTENER_KEYS = {"listen", "upstream", "tls_cert", "tls_key", "secure_cookie"}
+_LISTENER_KEYS = {
+    "listen",
+    "upstream",
+    "public_url",
+    "tls_cert",
+    "tls_key",
+    "secure_cookie",
+}
 
 
 class ConfigError(Exception):
@@ -48,6 +55,7 @@ class ListenerConfig:
     upstream_host: str
     upstream_port: int
     upstream_prefix: str
+    public_url: str | None
     tls_cert: Path | None
     tls_key: Path | None
     secure_cookie: bool
@@ -109,12 +117,12 @@ def _listen_address(value: str) -> tuple[str, int]:
     return host, port
 
 
-def _upstream(value: str) -> tuple[str, str, int, str]:
+def _upstream(value: str, field: str = "upstream") -> tuple[str, str, int, str]:
     try:
         parsed = urlsplit(value)
         parsed_port = parsed.port
     except ValueError as error:
-        raise ConfigError("upstream URL has an invalid host or port") from error
+        raise ConfigError(f"{field} URL has an invalid host or port") from error
     if (
         parsed.scheme not in {"http", "https"}
         or not parsed.hostname
@@ -123,10 +131,12 @@ def _upstream(value: str) -> tuple[str, str, int, str]:
         or parsed.query
         or parsed.fragment
     ):
-        raise ConfigError("upstream must be an http(s) URL without credentials or query")
+        raise ConfigError(
+            f"{field} must be an http(s) URL without credentials or query"
+        )
     port = parsed_port if parsed_port is not None else (443 if parsed.scheme == "https" else 80)
     if not 1 <= port <= 65535:
-        raise ConfigError("upstream port must be from 1 to 65535")
+        raise ConfigError(f"{field} port must be from 1 to 65535")
     prefix = parsed.path.rstrip("/")
     return parsed.scheme, parsed.hostname, port, prefix
 
@@ -154,6 +164,11 @@ def _listener(value: JSONValue, index: int, config_dir: Path) -> ListenerConfig:
     scheme, upstream_host, upstream_port, prefix = _upstream(
         _string(raw.get("upstream"), f"{field}.upstream")
     )
+    public_url_value = raw.get("public_url")
+    public_url = None
+    if "public_url" in raw:
+        public_url = _string(public_url_value, f"{field}.public_url").rstrip("/")
+        _upstream(public_url, f"{field}.public_url")
     cert = _relative_file(raw.get("tls_cert"), f"{field}.tls_cert", config_dir)
     key = _relative_file(raw.get("tls_key"), f"{field}.tls_key", config_dir)
     if (cert is None) != (key is None):
@@ -168,6 +183,7 @@ def _listener(value: JSONValue, index: int, config_dir: Path) -> ListenerConfig:
         upstream_host,
         upstream_port,
         prefix,
+        public_url,
         cert,
         key,
         secure or cert is not None,

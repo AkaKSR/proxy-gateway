@@ -6,7 +6,6 @@ import base64
 import json
 import tempfile
 import unittest
-import base64
 from pathlib import Path
 
 from password_gateway.config import ConfigError, load_config
@@ -85,6 +84,21 @@ class ConfigTests(unittest.TestCase):
         self.write_document()
 
         with self.assertRaisesRegex(ConfigError, "upstream port"):
+            load_config(self.path, environ={})
+
+    def test_loads_public_url_with_ipv6_and_path_prefix(self) -> None:
+        self.document["listeners"][0]["public_url"] = "https://[2001:db8::2]:18000/gateway/"
+        self.write_document()
+
+        config = load_config(self.path, environ={})
+
+        self.assertEqual(config.listeners[0].public_url, "https://[2001:db8::2]:18000/gateway")
+
+    def test_rejects_invalid_public_url(self) -> None:
+        self.document["listeners"][0]["public_url"] = "ftp://gateway.example.test"
+        self.write_document()
+
+        with self.assertRaisesRegex(ConfigError, "public_url must be an http"):
             load_config(self.path, environ={})
 
     def test_rejects_duplicate_listener_addresses(self) -> None:

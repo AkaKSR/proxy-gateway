@@ -21,7 +21,7 @@ python3.11 gateway.py serve --config config.json
 - unauthenticated `GET /` 또는 `GET /login`은 한국어 비밀번호 화면을 보여 줍니다. unauthenticated `POST /login`만 비밀번호 확인을 위해 처리합니다.
 - 비밀번호가 틀리면 입력란 옆에 오류를 표시합니다. 설정된 실패 횟수를 넘으면 해당 client IP의 로그인을 제한합니다.
 - 인증 성공 시 서명되고 만료 시간이 있는 HttpOnly, SameSite=Strict 쿠키를 설정한 뒤 `/`로 redirect합니다. HTTPS listener 또는 `secure_cookie: true`일 때만 Secure를 설정합니다.
-- 인증된 요청은 고정된 upstream으로 전달합니다. URL 경로, query, HTTP method, body, redirect 응답은 바꾸지 않습니다. HTTP hop-by-hop 헤더는 연결마다 다시 구성하며, gateway session cookie만 제거하고 앱 쿠키는 유지합니다.
+- 인증된 요청은 고정된 upstream으로 전달합니다. URL 경로, query, HTTP method, body는 유지합니다. upstream과 origin이 같은 절대 `Location`, `Content-Location`, `Refresh` URL은 gateway 경로로 바꿉니다. `upstream_prefix`가 설정되어 있으면 해당 prefix를 제거합니다. 상대 URL과 다른 origin URL은 그대로 전달합니다. `public_url`을 설정하면 gateway 주소를 포함한 절대 URL을 반환하고, 생략하면 경로만 반환합니다. 응답 `Set-Cookie`의 `Domain`이 upstream host와 같으면 해당 속성을 제거해 브라우저가 gateway host에 쿠키를 저장하게 합니다. 다른 host의 `Domain`과 나머지 앱 쿠키 속성은 유지합니다. HTTP hop-by-hop 헤더는 연결마다 다시 구성하며, 요청에서 gateway session cookie만 제거합니다.
 - Server-Sent Events는 chunked response로 중계합니다. WebSocket upgrade는 양방향 tunnel로 전달합니다.
 - `GET /__gateway/logout`은 확인 화면이고 `POST /__gateway/logout`은 session을 즉시 폐기하고 쿠키를 지운 뒤 `/`로 redirect합니다. 이 경로는 gateway 전용으로 예약되어 upstream에 전달되지 않습니다.
 - `PASSWORD_HASH`, session signature, cookie 값은 gateway access log에 기록하지 않습니다. gateway는 기본적으로 request access log를 남기지 않습니다.
@@ -31,6 +31,18 @@ python3.11 gateway.py serve --config config.json
 ## Listener 설정
 
 `listeners`에 항목을 추가하면 하나의 프로세스가 여러 gateway address와 upstream을 서비스합니다. 각 항목에는 `listen`, `upstream`이 필요하고, TLS를 직접 종료할 때 `tls_cert`와 `tls_key`를 함께 설정합니다.
+
+브라우저가 gateway 주소로 접속하고 upstream 앱이 사설 LAN에서만 접근되는 경우, listener에 `public_url`을 설정하면 앱이 자기 주소로 보낸 절대 redirect가 gateway 주소로 바뀝니다. 아래 IP는 구성 예시이므로 실제 주소로 바꾸세요.
+
+```json
+{
+  "listen": "0.0.0.0:18000",
+  "upstream": "http://192.168.0.44:18001",
+  "public_url": "https://111.111.111.11:18000"
+}
+```
+
+`public_url`은 `http(s)` URL이어야 하며 사용자 정보, query, fragment를 포함할 수 없습니다. 생략하면 같은 upstream origin의 redirect는 `/path?query#fragment` 형태의 상대 gateway 경로로 전달됩니다. `upstream_prefix`가 있으면 URL path에서 해당 prefix를 제거합니다. Upstream이 `Set-Cookie: ...; Domain=192.168.0.44` 또는 `.192.168.0.44`를 반환하면 `Domain` 속성만 제거해 브라우저가 접속한 gateway host에 쿠키가 묶이게 합니다.
 
 ```json
 {
@@ -104,4 +116,4 @@ python3.11 -m unittest discover -s tests -v
 python3.11 scripts/e2e.py
 ```
 
-E2E는 loopback mock application과 실제 gateway 프로세스를 시작하고 종료합니다. `~/.dori/evidence/password-gateway-20261204/e2e/`에 scenario transcript와 mock access log를 저장합니다. 실제 server, DNS, Apache, host firewall 또는 실제 upstream 앱은 테스트하지 않습니다.
+E2E는 할당된 비 loopback IPv4 주소가 있으면 해당 주소에 mock application을 bind하고, 없으면 loopback을 사용합니다. 실제 gateway 프로세스와 mock server/thread를 종료하며, `~/.dori/evidence/password-gateway-20261204/e2e/`에 scenario transcript와 mock access log를 저장합니다. 실제 server, DNS, Apache, host firewall 또는 실제 upstream 앱은 테스트하지 않습니다.

@@ -1,12 +1,14 @@
-"""Loopback-only application fixture for gateway E2E and browser QA."""
+"""Local-interface application fixture for gateway E2E and browser QA."""
 
 from __future__ import annotations
 
 import argparse
 import base64
 import hashlib
+import ipaddress
 import json
 import signal
+import socket
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -106,6 +108,18 @@ class MockRequestHandler(BaseHTTPRequestHandler):
             self._send(200, page, "text/html; charset=utf-8")
         elif self.path.startswith("/api/echo"):
             self._echo()
+        elif self.path == "/api/redirect-absolute":
+            host, port = self.server.server_address[:2]
+            authority_host = f"[{host}]" if ":" in host else host
+            self.send_response(302)
+            self.send_header(
+                "Location",
+                f"http://{authority_host}:{port}/app/redirect-target?ok=1",
+            )
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        elif self.path == "/app/redirect-target?ok=1":
+            self._send(200, b"redirect target reached\n", "text/plain; charset=utf-8")
         elif self.path.startswith("/api/redirect"):
             self.send_response(302)
             self.send_header("Location", "/app?return=redirect")
@@ -182,9 +196,13 @@ class MockRequestHandler(BaseHTTPRequestHandler):
 
 
 def create_server(host: str, port: int, access_log: Path | None = None) -> MockHTTPServer:
-    """Create a fixture server; callers choose its lifecycle and port."""
-    if host != "127.0.0.1":
-        raise ValueError("mock app must bind to loopback")
+    """Create a fixture server on loopback or an assigned local interface."""
+    local_addresses = {
+        result[4][0]
+        for result in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET)
+    }
+    if not ipaddress.ip_address(host).is_loopback and host not in local_addresses:
+        raise ValueError("mock app must bind to an address assigned to this host")
     return MockHTTPServer(host, port, access_log)
 
 
