@@ -1,0 +1,17 @@
+{
+  "listeners": [
+    {
+      "listen": "127.0.0.1:18000",
+      "upstream": "http://127.0.0.1:18001"
+    }
+  ],
+  "password_hash": "",
+  "session_key": "",
+  "cookie_name": "password_gateway",
+  "session_ttl_seconds": 28800,
+  "max_login_attempts": 5,
+  "login_window_seconds": 300,
+  "login_block_seconds": 300,
+  "proxy_timeout_seconds": 30,
+  "max_login_body_bytes": 8192
+}
