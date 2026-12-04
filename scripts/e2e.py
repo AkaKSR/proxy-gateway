@@ -22,11 +22,11 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from mock_app import create_server  # noqa: E402
-from password_gateway.passwords import hash_password  # noqa: E402
-from password_gateway.setup import set_password  # noqa: E402
+from proxy_gateway.passwords import hash_password  # noqa: E402
+from proxy_gateway.setup import set_password  # noqa: E402
 
 _TEST_PASSWORD = "local-test-password"
-_EVIDENCE = Path.home() / ".dori" / "evidence" / "password-gateway-20261204" / "e2e"
+_EVIDENCE = Path.home() / ".dori" / "evidence" / "proxy-gateway-20261204" / "e2e"
 
 
 class E2EFailure(Exception):
@@ -159,7 +159,7 @@ def run() -> int:
         mock_thread = threading.Thread(target=mock.serve_forever, daemon=True)
         mock_thread.start()
         gateway_port = _free_port()
-        with tempfile.TemporaryDirectory(prefix="password-gateway-e2e-") as directory:
+        with tempfile.TemporaryDirectory(prefix="proxy-gateway-e2e-") as directory:
             config_path = Path(directory) / "config.json"
             config_path.write_text(
                 json.dumps(
@@ -264,19 +264,19 @@ def run() -> int:
             set_cookie = login_headers.get("Set-Cookie", "")
             morsel = SimpleCookie()
             morsel.load(set_cookie)
-            cookie_value = morsel["password_gateway"].value if "password_gateway" in morsel else ""
+            cookie_value = morsel["proxy_gateway"].value if "proxy_gateway" in morsel else ""
             _require(
                 status == 303
                 and login_headers.get("Location") == "/"
                 and bool(cookie_value)
-                and morsel["password_gateway"]["httponly"]
-                and morsel["password_gateway"]["samesite"].lower() == "strict"
-                and not morsel["password_gateway"]["secure"],
+                and morsel["proxy_gateway"]["httponly"]
+                and morsel["proxy_gateway"]["samesite"].lower() == "strict"
+                and not morsel["proxy_gateway"]["secure"],
                 "E2E (c): correct password issues a protected session and redirects",
                 report,
             )
 
-            browser_cookie = f"password_gateway={cookie_value}; app_pref=dark"
+            browser_cookie = f"proxy_gateway={cookie_value}; app_pref=dark"
             status, _, body = _request(
                 gateway_port, "GET", "/", headers={"Cookie": browser_cookie}
             )
@@ -286,7 +286,7 @@ def run() -> int:
                 report,
             )
             _require(
-                "password_gateway" not in mock.records[-1]["cookie_names"],
+                "proxy_gateway" not in mock.records[-1]["cookie_names"],
                 "E2E (e): gateway cookie is stripped before upstream forwarding",
                 report,
             )
@@ -321,7 +321,7 @@ def run() -> int:
                 report,
             )
             _require(
-                "password_gateway" not in echoed["cookie_names"]
+                "proxy_gateway" not in echoed["cookie_names"]
                 and "app_pref" in echoed["cookie_names"],
                 "E2E (e): application cookies remain while gateway cookie is removed",
                 report,
@@ -391,7 +391,7 @@ def run() -> int:
                 "POST",
                 "/__gateway/logout",
                 b"",
-                {"Cookie": f"password_gateway={cookie_value}"},
+                {"Cookie": f"proxy_gateway={cookie_value}"},
             )
             _require(
                 status == 303
@@ -405,7 +405,7 @@ def run() -> int:
                 gateway_port,
                 "GET",
                 "/api/echo",
-                headers={"Cookie": f"password_gateway={cookie_value}"},
+                headers={"Cookie": f"proxy_gateway={cookie_value}"},
             )
             _require(
                 status == 404

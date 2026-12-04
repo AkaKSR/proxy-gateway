@@ -7,10 +7,10 @@ import socket
 import ssl
 from http.server import BaseHTTPRequestHandler
 
-from password_gateway.http_proxy import _host_header, _upstream_target
-from password_gateway.proxy_types import ProxyContext
-from password_gateway.responses import send_plain_response
-from password_gateway.sessions import strip_session_cookie
+from proxy_gateway.http_proxy import _host_header, _upstream_target
+from proxy_gateway.proxy_types import ProxyContext
+from proxy_gateway.responses import send_plain_response
+from proxy_gateway.sessions import strip_session_cookie
 
 _HOP_HEADERS = {
     "keep-alive",

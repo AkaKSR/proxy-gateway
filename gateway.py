@@ -1,6 +1,6 @@
-"""Executable entry point for the password gateway."""
+"""Executable entry point for the proxy gateway."""
 
-from password_gateway.cli import main
+from proxy_gateway.cli import main
 
 if __name__ == "__main__":
     raise SystemExit(main())

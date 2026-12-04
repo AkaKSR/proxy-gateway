@@ -1,4 +1,4 @@
-# Password Gateway Design System
+# Proxy Gateway Design System
 
 ## 0. Research Log
 

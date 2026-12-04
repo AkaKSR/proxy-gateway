@@ -9,8 +9,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from password_gateway.config import load_config
-from password_gateway.setup import SetupError, set_password
+from proxy_gateway.config import load_config
+from proxy_gateway.setup import SetupError, set_password
 
 
 class PasswordSetupTests(unittest.TestCase):

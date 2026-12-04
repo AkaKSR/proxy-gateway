@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from password_gateway.config import GatewayConfig
-from password_gateway.rate_limit import LoginRateLimiter
-from password_gateway.sessions import SessionManager
+from proxy_gateway.config import GatewayConfig
+from proxy_gateway.rate_limit import LoginRateLimiter
+from proxy_gateway.sessions import SessionManager
 
 
 @dataclass(frozen=True, slots=True)

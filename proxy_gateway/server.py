@@ -10,11 +10,11 @@ from http.server import ThreadingHTTPServer
 from threading import Event
 from types import FrameType
 
-from password_gateway.config import GatewayConfig, ListenerConfig
-from password_gateway.handler import GatewayRequestHandler
-from password_gateway.rate_limit import LoginRateLimiter, RateLimitPolicy
-from password_gateway.sessions import SessionManager
-from password_gateway.state import GatewayState
+from proxy_gateway.config import GatewayConfig, ListenerConfig
+from proxy_gateway.handler import GatewayRequestHandler
+from proxy_gateway.rate_limit import LoginRateLimiter, RateLimitPolicy
+from proxy_gateway.sessions import SessionManager
+from proxy_gateway.state import GatewayState
 
 
 class GatewayHTTPServer(ThreadingHTTPServer):
@@ -71,7 +71,7 @@ def run_server_group(config: GatewayConfig, shutdown: Event) -> None:
         for server in servers:
             thread = threading.Thread(
                 target=server.serve_forever,
-                name=f"password-gateway-{server.server_port}",
+                name=f"proxy-gateway-{server.server_port}",
                 daemon=True,
             )
             thread.start()

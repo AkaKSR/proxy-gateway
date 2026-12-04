@@ -5,8 +5,8 @@ from __future__ import annotations
 import unittest
 from dataclasses import replace
 
-from password_gateway.config import ListenerConfig
-from password_gateway.redirects import rewrite_response_header
+from proxy_gateway.config import ListenerConfig
+from proxy_gateway.redirects import rewrite_response_header
 
 
 def _listener() -> ListenerConfig:

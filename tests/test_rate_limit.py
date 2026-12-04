@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from password_gateway.rate_limit import LoginRateLimiter, RateLimitPolicy
+from proxy_gateway.rate_limit import LoginRateLimiter, RateLimitPolicy
 
 
 class FakeClock:

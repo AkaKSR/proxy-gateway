@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import TypeAlias
 from urllib.parse import urlsplit
 
-from password_gateway.passwords import PasswordError, parse_password_hash
+from proxy_gateway.passwords import PasswordError, parse_password_hash
 
 JSONValue: TypeAlias = (
     str | int | float | bool | None | list["JSONValue"] | dict[str, "JSONValue"]
@@ -235,7 +235,7 @@ def load_config(
     binds = [(item.listen_host, item.listen_port) for item in listeners]
     if len(set(binds)) != len(binds):
         raise ConfigError("listener addresses must be unique")
-    cookie_name = _string(root.get("cookie_name", "password_gateway"), "cookie_name")
+    cookie_name = _string(root.get("cookie_name", "proxy_gateway"), "cookie_name")
     if not _COOKIE_NAME.fullmatch(cookie_name):
         raise ConfigError("cookie_name contains unsupported characters")
     return GatewayConfig(

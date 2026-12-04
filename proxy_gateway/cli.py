@@ -9,14 +9,14 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from password_gateway.config import ConfigError, load_config
-from password_gateway.passwords import PasswordError
-from password_gateway.server import run_server_group, shutdown_event
-from password_gateway.setup import SetupError, set_password
+from proxy_gateway.config import ConfigError, load_config
+from proxy_gateway.passwords import PasswordError
+from proxy_gateway.server import run_server_group, shutdown_event
+from proxy_gateway.setup import SetupError, set_password
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="password-gateway")
+    parser = argparse.ArgumentParser(prog="proxy-gateway")
     commands = parser.add_subparsers(dest="command", required=True)
     password = commands.add_parser("set-password", help="store a PBKDF2 password hash")
     password.add_argument("--config", type=Path, required=True)

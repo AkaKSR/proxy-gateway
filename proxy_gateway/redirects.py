@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from urllib.parse import urlsplit, urlunsplit
 
-from password_gateway.config import ListenerConfig
+from proxy_gateway.config import ListenerConfig
 
 
 def _rewrite_url(value: str, listener: ListenerConfig) -> str:

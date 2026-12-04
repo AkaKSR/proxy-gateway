@@ -6,10 +6,10 @@ import http.client
 import ssl
 from http.server import BaseHTTPRequestHandler
 
-from password_gateway.proxy_types import ProxyContext
-from password_gateway.redirects import rewrite_response_header
-from password_gateway.responses import send_plain_response
-from password_gateway.sessions import strip_session_cookie
+from proxy_gateway.proxy_types import ProxyContext
+from proxy_gateway.redirects import rewrite_response_header
+from proxy_gateway.responses import send_plain_response
+from proxy_gateway.sessions import strip_session_cookie
 
 _HOP_HEADERS = {
     "connection",

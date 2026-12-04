@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from password_gateway.sessions import (
+from proxy_gateway.sessions import (
     SessionManager,
     clear_cookie_header,
     extract_session_cookie,
@@ -44,8 +44,8 @@ class SessionTests(unittest.TestCase):
         self.assertFalse(self.sessions.valid(cookie))
 
     def test_cookie_flags_include_secure_only_when_requested(self) -> None:
-        clear = clear_cookie_header("password_gateway", False)
-        secure = set_cookie_header("password_gateway", "signed", 60, True)
+        clear = clear_cookie_header("proxy_gateway", False)
+        secure = set_cookie_header("proxy_gateway", "signed", 60, True)
 
         self.assertIn("HttpOnly", clear)
         self.assertIn("SameSite=Strict", clear)
@@ -55,20 +55,20 @@ class SessionTests(unittest.TestCase):
         self.assertIn("Secure", secure)
 
     def test_extracts_and_strips_only_the_gateway_cookie(self) -> None:
-        header = "app=one; password_gateway=signed-token; theme=dark"
+        header = "app=one; proxy_gateway=signed-token; theme=dark"
 
         self.assertEqual(
-            extract_session_cookie(header, "password_gateway"), "signed-token"
+            extract_session_cookie(header, "proxy_gateway"), "signed-token"
         )
         self.assertEqual(
-            strip_session_cookie(header, "password_gateway"), "app=one; theme=dark"
+            strip_session_cookie(header, "proxy_gateway"), "app=one; theme=dark"
         )
 
     def test_duplicate_gateway_cookies_are_ambiguous(self) -> None:
-        header = "password_gateway=first; password_gateway=second"
+        header = "proxy_gateway=first; proxy_gateway=second"
 
-        self.assertIsNone(extract_session_cookie(header, "password_gateway"))
-        self.assertIsNone(strip_session_cookie("password_gateway=only", "password_gateway"))
+        self.assertIsNone(extract_session_cookie(header, "proxy_gateway"))
+        self.assertIsNone(strip_session_cookie("proxy_gateway=only", "proxy_gateway"))
 
 
 if __name__ == "__main__":

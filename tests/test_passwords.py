@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 import unittest
 
-from password_gateway.passwords import (
+from proxy_gateway.passwords import (
     PBKDF2_ITERATIONS,
     PasswordError,
     hash_password,

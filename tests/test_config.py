@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from password_gateway.config import ConfigError, load_config
+from proxy_gateway.config import ConfigError, load_config
 
 
 class ConfigTests(unittest.TestCase):

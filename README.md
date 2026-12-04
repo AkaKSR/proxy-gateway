@@ -1,4 +1,4 @@
-# 비밀번호 게이트웨이
+# 프록시 게이트웨이
 
 Python 3.11 표준 라이브러리만 사용하는 인증 역방향 프록시입니다. unauthenticated 사용자는 로그인 화면과 `POST /login`만 사용할 수 있고, 인증 없는 다른 경로와 메서드는 upstream에 전달하지 않고 plain-text 404를 반환합니다.
 
@@ -116,4 +116,4 @@ python3.11 -m unittest discover -s tests -v
 python3.11 scripts/e2e.py
 ```
 
-E2E는 할당된 비 loopback IPv4 주소가 있으면 해당 주소에 mock application을 bind하고, 없으면 loopback을 사용합니다. 실제 gateway 프로세스와 mock server/thread를 종료하며, `~/.dori/evidence/password-gateway-20261204/e2e/`에 scenario transcript와 mock access log를 저장합니다. 실제 server, DNS, Apache, host firewall 또는 실제 upstream 앱은 테스트하지 않습니다.
+E2E는 할당된 비 loopback IPv4 주소가 있으면 해당 주소에 mock application을 bind하고, 없으면 loopback을 사용합니다. 실제 gateway 프로세스와 mock server/thread를 종료하며, `~/.dori/evidence/proxy-gateway-20261204/e2e/`에 scenario transcript와 mock access log를 저장합니다. 실제 server, DNS, Apache, host firewall 또는 실제 upstream 앱은 테스트하지 않습니다.

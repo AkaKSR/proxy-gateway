@@ -9,8 +9,8 @@ import secrets
 import tempfile
 from pathlib import Path
 
-from password_gateway.config import ConfigError, JSONValue, load_config
-from password_gateway.passwords import PasswordError, hash_password
+from proxy_gateway.config import ConfigError, JSONValue, load_config
+from proxy_gateway.passwords import PasswordError, hash_password
 
 
 class SetupError(Exception):

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from password_gateway.config import ListenerConfig
+from proxy_gateway.config import ListenerConfig
 
 
 @dataclass(frozen=True, slots=True)

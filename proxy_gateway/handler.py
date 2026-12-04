@@ -7,18 +7,18 @@ from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from password_gateway.http_proxy import proxy_http
-from password_gateway.passwords import verify_password
-from password_gateway.proxy_types import ProxyContext
-from password_gateway.responses import send_plain_response
-from password_gateway.sessions import (
+from proxy_gateway.http_proxy import proxy_http
+from proxy_gateway.passwords import verify_password
+from proxy_gateway.proxy_types import ProxyContext
+from proxy_gateway.responses import send_plain_response
+from proxy_gateway.sessions import (
     SessionError,
     clear_cookie_header,
     extract_session_cookie,
     set_cookie_header,
 )
-from password_gateway.state import GatewayState
-from password_gateway.websocket_proxy import proxy_websocket
+from proxy_gateway.state import GatewayState
+from proxy_gateway.websocket_proxy import proxy_websocket
 
 _TEMPLATE_DIR = Path(__file__).parent / "templates"
 _LOGOUT_PATH = "/__gateway/logout"
